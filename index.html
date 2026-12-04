@@ -111,6 +111,11 @@
       background: #164653;
     }
 
+    .review-form button:disabled {
+      cursor: wait;
+      opacity: 0.65;
+    }
+
     .review-list {
       margin-top: 1.5rem;
     }
@@ -139,8 +144,13 @@
       white-space: pre-wrap;
     }
 
-    .empty-message {
+    .empty-message,
+    .review-status {
       color: #526b70;
+    }
+
+    .review-status[data-kind="error"] {
+      color: #9b1c1c;
     }
 
     @media (max-width: 720px) {
@@ -195,33 +205,38 @@
 
         <button type="submit">Post review</button>
       </form>
+      <p class="review-status" id="review-status" role="status" aria-live="polite"></p>
 
       <div class="review-list" aria-live="polite">
         <h3>Reviews</h3>
         <div id="reviews">
-          <p class="empty-message">No reviews yet. Be the first to share one!</p>
+          <p class="empty-message">Loading reviews...</p>
         </div>
       </div>
     </section>
   </div>
 
-  <script>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    // This publishable key is intended for browser use. Protect data with RLS policies.
+    const supabase = createClient(
+      'https://vyhntofxqscnrzqwwroj.supabase.co',
+      'sb_publishable_BY1RySDWAbCh36IH7tm2_Q_cCaPOgsR'
+    );
+
     const form = document.getElementById('review-form');
     const reviewContainer = document.getElementById('reviews');
-    const storageKey = 'book-reviews';
+    const statusMessage = document.getElementById('review-status');
+    const submitButton = form.querySelector('button[type="submit"]');
 
-    function readReviews() {
-      try {
-        return JSON.parse(localStorage.getItem(storageKey) || '[]');
-      } catch {
-        return [];
-      }
+    function setStatus(message, kind = 'info') {
+      statusMessage.textContent = message;
+      statusMessage.dataset.kind = kind;
     }
 
-    function showReviews() {
-      const reviews = readReviews();
+    function showReviews(reviews) {
       reviewContainer.replaceChildren();
-
       if (reviews.length === 0) {
         const emptyMessage = document.createElement('p');
         emptyMessage.className = 'empty-message';
@@ -242,24 +257,44 @@
       });
     }
 
-    form.addEventListener('submit', (event) => {
+    async function loadReviews() {
+      const { data, error } = await supabase
+        .from('reviews')
+        .select('id, title, text, created_at')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        reviewContainer.replaceChildren();
+        setStatus('Could not load reviews. Make sure the reviews table and read policy are set up in Supabase.', 'error');
+        return;
+      }
+
+      setStatus('');
+      showReviews(data);
+    }
+
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const title = form.elements['book-title'].value.trim();
       const text = form.elements['review-text'].value.trim();
       if (!title || !text) return;
 
-      const reviews = readReviews();
-      reviews.unshift({ title, text });
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(reviews));
-      } catch {
-        // Still show this review for the current page view if storage is unavailable.
+      submitButton.disabled = true;
+      setStatus('Posting review...');
+      const { error } = await supabase.from('reviews').insert({ title, text });
+      submitButton.disabled = false;
+
+      if (error) {
+        setStatus('Review could not be posted. Make sure the reviews table and insert policy are set up in Supabase.', 'error');
+        return;
       }
-      showReviews();
+
       form.reset();
+      setStatus('Your review was posted.');
+      await loadReviews();
     });
 
-    showReviews();
+    loadReviews();
   </script>
 </body>
 </html>
