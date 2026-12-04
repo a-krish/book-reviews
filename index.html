@@ -51,6 +51,28 @@
       font-size: 1.1rem;
     }
 
+    .book-section h3 {
+      margin: 0.8rem 0 0.35rem;
+      font-size: 0.95rem;
+    }
+
+    .book-section:first-of-type h3 {
+      margin-top: 0;
+    }
+
+    .suggestions,
+    .my-books {
+      margin: 0;
+      padding-left: 1.2rem;
+      line-height: 1.7;
+    }
+
+    .empty-state {
+      margin: 0;
+      color: #526b70;
+      font-size: 0.95rem;
+    }
+
     .recommendations textarea {
       display: block;
       width: 100%;
@@ -64,19 +86,6 @@
 
     .recommendations h3 {
       margin: 1rem 0 0.4rem;
-      font-size: 0.95rem;
-    }
-
-    .suggestions,
-    .my-books {
-      margin: 0;
-      padding-left: 1.2rem;
-      line-height: 1.7;
-    }
-
-    .empty-state {
-      margin: 0;
-      color: #526b70;
       font-size: 0.95rem;
     }
 
@@ -102,9 +111,21 @@
   <div class="bottom-panels">
     <section class="panel" aria-labelledby="my-books-title">
       <h2 id="my-books-title">Books I Recommend</h2>
-      <ul class="my-books">
-        <!-- Add your recommended books here as <li> entries. -->
-      </ul>
+
+      <div class="book-section">
+        <h3>Kids</h3>
+        <ul class="my-books">
+          <!-- Add kid-friendly books here as <li> entries. -->
+        </ul>
+      </div>
+
+      <div class="book-section">
+        <h3>Adults</h3>
+        <ul class="my-books">
+          <!-- Add adult books here as <li> entries. -->
+        </ul>
+      </div>
+
       <p class="empty-state">No books added yet.</p>
     </section>
 
